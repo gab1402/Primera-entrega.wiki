@@ -64,7 +64,7 @@ Esto se respalda además con la imagen que muestra el rendimiento del equipo, en
 
 <img width="992" height="178" alt="imagen_2026-03-26_120459328" src="https://github.com/user-attachments/assets/0f430cf5-15cd-4db3-8fed-5e92d0e8207c" />
 
- ## 📈 Análisis y conclusión
+ ## Análisis y conclusión
 
 Con base en todos los datos recopilados y en la comparación de los resultados obtenidos en los tres equipos donde se realizaron las pruebas, se determinó que el número óptimo de threads para la ejecución de la integral numérica es de 440. Este valor representa el mejor equilibrio entre el aprovechamiento del paralelismo y el tiempo de ejecución, ya que permite maximizar el rendimiento del programa sin incurrir en una sobrecarga innecesaria de hilos.
 
