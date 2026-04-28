@@ -1,7 +1,9 @@
-## Introducción
+## Introducción 
 La paralelización es una técnica utilizada en programación para ejecutar múltiples tareas de manera simultánea, aprovechando mejor los recursos del procesador. En lugar de realizar las operaciones de forma secuencial, donde cada proceso espera a que el anterior termine, la paralelización permite dividir el trabajo en varias partes que se ejecutan al mismo tiempo.
 
 En esta actividad se implementa paralelización con el objetivo de optimizar el procesamiento de imágenes. Debido a que las operaciones sobre imágenes (como filtros, inversiones o desenfoques) suelen ser independientes entre sí, se pueden ejecutar en paralelo, reduciendo significativamente el tiempo total de ejecución del programa.
+
+La segunda parte de esta actividad se basa en implementar una interfaz la cual nos sirva para poder darle una utilidad al código realizado en la primera sección de la actividad 
 
 
 ## Codigo Main
@@ -63,6 +65,22 @@ De las imagen las que utilizaron son las siguientes con sus especificaciones:
 y las especificaciones de los equipos en los que se ejecutan son las siguientes
 <img width="993" height="273" alt="image" src="https://github.com/user-attachments/assets/660e9bb0-cb2e-4244-9c01-6d7a20c6f42f" />
 
+## Interfaz
+La interfaz realizada cuenta con la siguiente estructura:
+<img width="952" height="517" alt="image" src="https://github.com/user-attachments/assets/5e5963fb-6c8c-4582-9a96-9a055acf94f8" />
+
+En la cual se visualizan distintas funcionalidades, la primera parte se enfoque en la carga de imágenes las cuales se pueden poner hasta 10 imágenes para procesar a la vez, esto teniendo en cuenta que es el máximo pero siempre se pueden seleccionar menos de ese limite de imágenes, al igual que cuenta con la implementación de un botón para abrir el explorador de archivos y así tener otra opción de selección de  archivos
+
+<img width="403" height="331" alt="image" src="https://github.com/user-attachments/assets/bcca93ca-6e5d-42ab-b386-41f7465cce4b" />
+
+En la parte derecha se encuentran las opciones de procesamiento de imagen que se tienen, las cuales se pueden seleccionar en su totalidad o únicamente las que se necesiten para cada iteración, la interfaz muestra con una señalización cuales se seleccionaron y con una especificación en la parte inferior de cuantas se seleccionaron junto con el botón de seleccionar todas
+
+<img width="286" height="315" alt="image" src="https://github.com/user-attachments/assets/d9637d05-cadf-4436-875f-69be696d54c7" />
+
+Por ultimo se encuentra la parte de la ejecución en la cual se colocan las valores de desenfoque para cada una de las respectivas interacciones como el botón de ejecutar el programa 
+
+<img width="282" height="209" alt="image" src="https://github.com/user-attachments/assets/f4428385-9ac3-4520-af97-87c0c2a1bb58" />
+
 
 ## Resultados
 La gráfica obtenida a partir de los resultados experimentales muestra el rendimiento del programa en distintos equipos.
@@ -76,6 +94,7 @@ A cada integrante se le asigna un color distinto para facilitar la visualizació
 
 Esto demuestra que el uso de múltiples threads permite ejecutar el programa de manera más eficiente, especialmente cuando se procesan varias imágenes o se aplican múltiples transformaciones, como en este caso donde se trabajó con tres imágenes diferentes.
 
+Para la parte de la interfaz los resultados son las imagenes procesadas y el resumen de la ejecucion lo que incluye el tiempo de ejecucion, los kernel asignados y las transformaciones realizadas
 
- ## Análisis y conclusión
-[falta agregar]
+<img width="296" height="300" alt="image" src="https://github.com/user-attachments/assets/301a7f20-24da-47ba-b974-9324aa0913dc" />
+
