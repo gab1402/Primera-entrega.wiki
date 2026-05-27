@@ -345,6 +345,627 @@ Del mismo modo, "Ejecutar" es definido en useImageProcessor.ts y construye la pe
   );
 ```
 
+
+
+
+## Arquitectura de la Interfaz y Conexión con el Procesamiento en C
+
+La interfaz fue desarrollada utilizando React y TypeScript. La arquitectura se encuentra dividida en componentes reutilizables y un hook principal llamado `useImageProcessor`, encargado de centralizar la lógica de procesamiento, manejo de estado y comunicación con el servidor backend.
+
+La interfaz cuenta con distintos objetos visuales que permiten interactuar con el sistema de procesamiento paralelo implementado en C. Cada componente tiene una función específica y se encuentra conectado mediante props y callbacks hasta llegar a la ejecución del procesamiento de imágenes.
+
+La estructura principal de la interfaz se encuentra en el archivo:
+
+```tsx
+ImageProcessor.tsx
+```
+
+Este componente funciona como contenedor principal y coordina todos los elementos visuales del sistema.
+
+---
+
+## 1. Área de arrastre de imágenes (ImageDropZone)
+
+El primer objeto de la interfaz corresponde al área de carga de imágenes BMP.
+
+Este componente se importa dentro de `ImageProcessor.tsx` mediante:
+
+```tsx
+import ImageDropZone from "../../components/ImageDropZone/ImageDropZone";
+```
+
+Y es utilizado con la siguiente línea:
+
+```tsx
+<ImageDropZone 
+  files={files} 
+  onFilesAdded={addFiles} 
+  onRemoveFile={removeFile} 
+/>
+```
+
+### Función del componente
+
+El componente `ImageDropZone` permite:
+
+- Arrastrar imágenes BMP
+- Seleccionar imágenes desde el explorador de archivos
+- Mostrar los archivos cargados
+- Eliminar archivos antes del procesamiento
+
+---
+
+## 2. Botón “Seleccionar archivos”
+
+Dentro del componente `ImageDropZone` se encuentra el botón:
+
+```tsx
+<button
+  type="button"
+  onClick={() => inputRef.current?.click()}
+>
+  Seleccionar archivos
+</button>
+```
+
+Este botón activa de manera programática el input oculto:
+
+```tsx
+<input
+  ref={inputRef}
+  type="file"
+  multiple
+  onChange={handleInputChange}
+/>
+```
+
+Cuando el usuario selecciona archivos, se ejecuta la función:
+
+```tsx
+handleInputChange
+```
+
+La cual llama internamente:
+
+```tsx
+handleFiles(event.target.files);
+```
+
+Posteriormente los archivos son enviados mediante la prop:
+
+```tsx
+onFilesAdded(selectedFiles)
+```
+
+La función `onFilesAdded` corresponde a `addFiles` definida dentro del hook:
+
+```tsx
+useImageProcessor.ts
+```
+
+---
+
+## 3. Gestión de archivos cargados
+
+La función `addFiles` dentro del hook principal se encarga de:
+
+- Validar que los archivos sean BMP
+- Evitar duplicados
+- Limitar la cantidad máxima a 10 imágenes
+- Actualizar el estado global de archivos
+
+Código principal:
+
+```tsx
+const addFiles = useCallback((incomingFiles: File[]) => {
+```
+
+Los archivos válidos se almacenan en el estado:
+
+```tsx
+const [files, setFiles] = useState<File[]>([]);
+```
+
+Cada vez que se agrega o elimina un archivo, la interfaz se actualiza automáticamente gracias al sistema reactivo de React.
+
+---
+
+## 4. Lista visual de archivos cargados
+
+Después de cargar imágenes, el componente muestra dinámicamente la lista de archivos:
+
+```tsx
+{files.map((file, index) => (
+```
+
+Cada elemento incluye un botón de eliminación:
+
+```tsx
+onClick={() => onRemoveFile(index)}
+```
+
+La función `onRemoveFile` corresponde a:
+
+```tsx
+removeFile
+```
+
+Definida dentro del hook principal:
+
+```tsx
+const removeFile = useCallback((index: number) => {
+```
+
+Esta función elimina el archivo seleccionado del arreglo de imágenes a procesar.
+
+---
+
+## 5. Panel de transformaciones
+
+El panel de transformaciones permite seleccionar qué operaciones serán ejecutadas sobre las imágenes.
+
+Las opciones disponibles son definidas en:
+
+```tsx
+const transformOptions = [
+```
+
+Cada transformación representa una función implementada posteriormente en C:
+
+| Transformación | Función en C |
+|---|---|
+| vertical-gray | inv_img |
+| vertical-color | inv_img_color |
+| horizontal-gray | espejo_bn |
+| horizontal-color | espejo |
+| blur-gray | desenfoque |
+| blur-color | desenfoque_g |
+
+El componente visual utilizado es:
+
+```tsx
+<TransformOptions 
+  options={transformOptions} 
+  selectedValues={selectedTransformations} 
+  onChange={setSelectedTransformations} 
+/>
+```
+
+Cuando el usuario selecciona una transformación, se ejecuta:
+
+```tsx
+setSelectedTransformations
+```
+
+La cual actualiza el estado:
+
+```tsx
+selectedTransformations
+```
+
+Definido dentro del hook principal.
+
+---
+
+## 6. Botón “Seleccionar todas”
+
+La interfaz incluye un botón que activa todas las transformaciones disponibles:
+
+```tsx
+<button onClick={selectAll}>
+  Seleccionar todas
+</button>
+```
+
+La función `selectAll` se define dentro del hook:
+
+```tsx
+selectAll: () => {
+  setSelectedTransformationsState(allTransformations);
+}
+```
+
+Esta función asigna automáticamente todas las transformaciones al arreglo:
+
+```tsx
+allTransformations
+```
+
+---
+
+## 7. Panel de ejecución
+
+El componente encargado de ejecutar el procesamiento es:
+
+```tsx
+<ExecutionPanel />
+```
+
+Este componente recibe:
+
+```tsx
+onExecute={execute}
+```
+
+La función `execute` representa el núcleo de comunicación entre frontend y backend.
+
+---
+
+## 8. Configuración de kernels
+
+Dentro del panel de ejecución existen dos inputs:
+
+```tsx
+<Input
+  label="Kernel Desenfoque Grises"
+/>
+
+<Input
+  label="Kernel Desenfoque Color"
+/>
+```
+
+Estos inputs modifican los valores:
+
+```tsx
+kernelGray
+kernelColor
+```
+
+Mediante las funciones:
+
+```tsx
+setKernelGray
+setKernelColor
+```
+
+Ambas funciones validan que el kernel sea impar, ya que los algoritmos de convolución implementados en C requieren kernels impares para calcular correctamente el píxel central.
+
+La validación ocurre mediante:
+
+```tsx
+normalizeKernel(value)
+```
+
+---
+
+## 9. Botón “Ejecutar”
+
+El botón principal de procesamiento es:
+
+```tsx
+<Button onClick={onExecute}>
+  Ejecutar
+</Button>
+```
+
+Este botón ejecuta la función:
+
+```tsx
+execute()
+```
+
+Definida en:
+
+```tsx
+useImageProcessor.ts
+```
+
+---
+
+## 10. Construcción de la petición al backend
+
+La función `execute` construye una petición HTTP tipo POST:
+
+```tsx
+const response = await fetch("http://localhost:3001/api/run", {
+  method: "POST",
+  body: formData,
+});
+```
+
+Dentro de `FormData` se envían:
+
+- Imagen BMP
+- Kernel de grises
+- Kernel de color
+- Transformaciones seleccionadas
+
+Código:
+
+```tsx
+formData.append("image", file);
+formData.append("kernelGray", kernelGray);
+formData.append("kernelColor", kernelColor);
+```
+
+Y posteriormente:
+
+```tsx
+selectedTransformations.forEach((transform) => {
+  formData.append("transforms", transform);
+});
+```
+
+---
+
+## 11. Conexión con el procesamiento en C
+
+El servidor backend recibe la petición enviada desde React y ejecuta el programa desarrollado en C.
+
+Dependiendo de las transformaciones seleccionadas, el backend llama funciones como:
+
+```c
+inv_img();
+inv_img_color();
+desenfoque();
+desenfoque_g();
+espejo();
+espejo_bn();
+```
+
+Estas funciones son ejecutadas en paralelo mediante OpenMP utilizando:
+
+```c
+#pragma omp sections
+```
+
+Cada transformación se ejecuta en un thread independiente, permitiendo aprovechar múltiples núcleos del procesador y reduciendo el tiempo total de procesamiento.
+
+---
+
+## 12. Resumen de ejecución
+
+Una vez finalizado el procesamiento, la interfaz almacena la información de ejecución en:
+
+```tsx
+executionConfig
+```
+
+La estructura contiene:
+
+```tsx
+const execution = {
+  kernelGray,
+  kernelColor,
+  selectedTransformations,
+  files,
+  resultsPath,
+};
+```
+
+Posteriormente estos datos son mostrados visualmente en la sección:
+
+```tsx
+Resumen de ejecución
+```
+
+Incluyendo:
+
+- Kernels utilizados
+- Transformaciones aplicadas
+- Tiempo de ejecución
+- Ruta donde fueron guardadas las imágenes procesadas
+
+
+
+
+
+
+
+## Comparación de costos operativos contra AWS
+
+Para evaluar la viabilidad económica del sistema distribuido implementado localmente, se realizó una comparación considerando tanto los costos de hardware como los costos operativos asociados al funcionamiento continuo del sistema.
+
+La arquitectura propuesta considera:
+
+- 1 nodo principal encargado de coordinación
+- 3 nodos de procesamiento
+- Ejecución paralela mediante OpenMP
+- Operación continua durante jornadas laborales
+
+---
+
+### Hardware utilizado
+
+Los equipos considerados para el sistema distribuido fueron los siguientes:
+
+| Equipo | Cantidad | Costo Unitario | Subtotal |
+|---|---|---|---|
+| Lenovo (nodo principal) | 2 | $32,169 MXN | $64,338 MXN |
+| Mini PC Alanix Titan Mini Intel | 1 | $9,709 MXN | $9,709 MXN |
+| Extreme PC Gaming | 1 | $11,719 MXN | $11,719 MXN |
+
+Costo total inicial del hardware:
+
+# $85,766 MXN
+
+---
+
+## Horario de operación considerado
+
+La comparación fue realizada considerando:
+
+- 8 horas diarias de ejecución
+- Lunes a viernes
+- Procesamiento constante de imágenes
+- Uso continuo de CPU intensivo
+
+Esto equivale aproximadamente a:
+
+```text
+40 horas semanales
+160 horas mensuales
+1,920 horas anuales
+```
+
+---
+
+## Costos operativos del sistema local
+
+Además del hardware, el sistema distribuido requiere costos operativos relacionados con energía eléctrica, espacio físico y mantenimiento.
+
+### 1. Consumo eléctrico
+
+Se estimó un consumo promedio aproximado de:
+
+| Equipo | Consumo promedio |
+|---|---|
+| Lenovo | 230W |
+| Mini PC | 90W |
+| Extreme PC | 500W |
+
+Consumo total aproximado:
+
+```text
+230 + 230 + 90 + 500 = 1050W ≈ 1.05 kW
+```
+
+Consumo mensual estimado:
+
+```text
+1.05 kW × 160 horas = 168 kWh mensuales
+```
+
+Tomando un costo promedio de electricidad en México de aproximadamente:
+
+```text
+$3 MXN por kWh
+```
+
+El costo mensual aproximado de energía es:
+
+```text
+168 × 3 = $504 MXN mensuales
+```
+
+Costo anual aproximado de energía:
+
+# $6,048 MXN
+
+---
+
+### 2. Espacio físico y operación
+
+El sistema también requiere:
+
+- Espacio físico para instalación
+- Red local
+- Ventilación
+- Protección eléctrica
+- Supervisión y mantenimiento básico
+
+Se estimó un costo operativo aproximado de:
+
+```text
+$1,500 MXN mensuales
+```
+
+Incluyendo:
+
+- Espacio de trabajo
+- Internet
+- Reguladores
+- Cableado
+- Limpieza y mantenimiento básico
+
+Costo anual estimado:
+
+# $18,000 MXN
+
+---
+
+### 3. Costo anual aproximado del sistema local
+
+| Concepto | Costo |
+|---|---|
+| Hardware inicial | $85,766 MXN |
+| Energía anual | $6,048 MXN |
+| Operación y mantenimiento anual | $18,000 MXN |
+
+Costo total del primer año:
+
+# $109,814 MXN
+
+---
+
+# Comparación contra AWS
+
+Para comparar el sistema local contra un servicio en la nube, se consideró una configuración equivalente utilizando instancias EC2 de AWS orientadas a procesamiento intensivo.
+
+La configuración aproximada equivalente sería:
+
+- 4 instancias de procesamiento
+- CPU multinúcleo
+- Ejecución continua
+- Almacenamiento de imágenes procesadas
+
+---
+
+## Estimación de costos AWS
+
+Tomando como referencia instancias de cómputo similares a las capacidades del sistema local:
+
+| Servicio AWS | Costo aproximado |
+|---|---|
+| Instancias EC2 | $9,000 – $14,000 MXN mensuales |
+| Almacenamiento | $500 – $1,000 MXN mensuales |
+| Transferencia de datos | Variable |
+
+Costo mensual aproximado:
+
+# $10,000 – $15,000 MXN mensuales
+
+Costo anual estimado:
+
+# $120,000 – $180,000 MXN anuales
+
+---
+
+## Comparación final
+
+| Sistema | Costo aproximado primer año |
+|---|---|
+| Sistema distribuido local | $109,814 MXN |
+| AWS | $120,000 – $180,000 MXN |
+
+---
+
+## Ventajas del sistema local distribuido
+
+- Menor costo a largo plazo
+- No depende de conexión constante a internet
+- No genera cobros variables por uso
+- Control total del hardware
+- Adecuado para cargas constantes de procesamiento
+
+---
+
+## Ventajas de AWS
+
+- Escalabilidad inmediata
+- Infraestructura administrada
+- Alta disponibilidad
+- Fácil expansión de recursos
+- Menor mantenimiento físico
+
+---
+
+## Conclusión
+
+El sistema distribuido local presenta un costo inicial elevado debido a la adquisición del hardware, sin embargo, los costos operativos posteriores son relativamente bajos en comparación con servicios de nube de ejecución continua.
+
+Por otro lado, AWS ofrece una solución más flexible y escalable, aunque con costos recurrentes significativamente mayores cuando el procesamiento se realiza de forma constante durante largos periodos de tiempo.
+
+Para un entorno académico y de investigación con procesamiento frecuente de imágenes, el sistema distribuido local representa una alternativa económicamente viable y sostenible a mediano plazo.
+
+
+
+
+
+
+
+
 ## Resultados
 La gráfica obtenida a partir de los resultados experimentales muestra el rendimiento del programa en distintos equipos.
 
