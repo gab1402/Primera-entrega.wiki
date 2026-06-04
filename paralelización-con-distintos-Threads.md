@@ -772,13 +772,12 @@ Los equipos considerados para el sistema distribuido fueron los siguientes:
 
 | Equipo | Cantidad | Costo Unitario | Subtotal |
 |---|---|---|---|
-| Lenovo (nodo principal) | 2 | $32,169 MXN | $64,338 MXN |
-| Mini PC Alanix Titan Mini Intel | 1 | $9,709 MXN | $9,709 MXN |
-| Extreme PC Gaming | 1 | $11,719 MXN | $11,719 MXN |
+| Lenovo (nodo principal) | 4 | $32,169 MXN | $128,676 MXN |
+
 
 Costo total inicial del hardware:
 
-# $85,766 MXN
+# $128,676 MXN
 
 ---
 
@@ -812,19 +811,18 @@ Se estimó un consumo promedio aproximado de:
 | Equipo | Consumo promedio |
 |---|---|
 | Lenovo | 230W |
-| Mini PC | 90W |
-| Extreme PC | 500W |
+
 
 Consumo total aproximado:
 
 ```text
-230 + 230 + 90 + 500 = 1050W ≈ 1.05 kW
+230 + 230 + 230 + 230 = 920W ≈ .92 kW
 ```
 
 Consumo mensual estimado:
 
 ```text
-1.05 kW × 160 horas = 168 kWh mensuales
+0.92 kW × 160 horas = 147 kWh mensuales
 ```
 
 Tomando un costo promedio de electricidad en México de aproximadamente:
@@ -836,12 +834,12 @@ $3 MXN por kWh
 El costo mensual aproximado de energía es:
 
 ```text
-168 × 3 = $504 MXN mensuales
+147 × 3 = $441 MXN mensuales
 ```
 
 Costo anual aproximado de energía:
 
-# $6,048 MXN
+# $5,300 MXN
 
 ---
 
@@ -879,13 +877,13 @@ Costo anual estimado:
 
 | Concepto | Costo |
 |---|---|
-| Hardware inicial | $85,766 MXN |
-| Energía anual | $6,048 MXN |
+| Hardware inicial | $128,676 MXN |
+| Energía anual | $5,300 MXN |
 | Operación y mantenimiento anual | $18,000 MXN |
 
 Costo total del primer año:
 
-# $109,814 MXN
+# $151,976 MXN
 
 ---
 
@@ -926,7 +924,7 @@ Costo anual estimado:
 
 | Sistema | Costo aproximado primer año |
 |---|---|
-| Sistema distribuido local | $109,814 MXN |
+| Sistema distribuido local | $151,976 MXN |
 | AWS | $120,000 – $180,000 MXN |
 
 ---
