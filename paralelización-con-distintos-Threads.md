@@ -873,6 +873,22 @@ Costo anual estimado:
 
 ---
 
+Además de la infraestructura física, un sistema distribuido requiere supervisión técnica para:
+- Monitoreo de nodos
+- Actualización de software
+- Resolución de fallos
+- Verificación de red
+- Mantenimiento preventivo
+- Gestión de procesamiento
+Se consideró parcialmente el costo operativo asociado a un ingeniero en sistemas encargado de supervisar la infraestructura.
+Debido a que el sistema no requiere atención exclusiva de tiempo completo, se estimó únicamente una fracción del salario mensual.
+
+Costo anual estimado:
+# $72,000 MXN
+
+
+
+
 ### 3. Costo anual aproximado del sistema local
 
 | Concepto | Costo |
@@ -880,10 +896,11 @@ Costo anual estimado:
 | Hardware inicial | $128,676 MXN |
 | Energía anual | $5,300 MXN |
 | Operación y mantenimiento anual | $18,000 MXN |
+| Revision tecnica | $72,000 MXN |
 
 Costo total del primer año:
 
-# $151,976 MXN
+# $223,976 MXN
 
 ---
 
@@ -924,18 +941,26 @@ Costo anual estimado:
 
 | Sistema | Costo aproximado primer año |
 |---|---|
-| Sistema distribuido local | $151,976 MXN |
+| Sistema distribuido local | $223,976 MXN |
 | AWS | $120,000 – $180,000 MXN |
 
----
+pero después del primer año el costo de el sistema local disminuye por la inversión inicial de los nodos, lo cual quedaria en:
+—
+
+| Sistema | Costo aproximado siguientes años |
+|---|---|
+| Sistema distribuido local | $95,976 MXN |
+| AWS | $120,000 – $180,000 MXN |
+
 
 ## Ventajas del sistema local distribuido
 
-- Menor costo a largo plazo
-- No depende de conexión constante a internet
-- No genera cobros variables por uso
 - Control total del hardware
+- No depende completamente de conexión a internet
 - Adecuado para cargas constantes de procesamiento
+- Posibilidad de reutilización del hardware a largo plazo
+- Costos más estables después de la inversión inicial
+
 
 ---
 
@@ -948,6 +973,298 @@ Costo anual estimado:
 - Menor mantenimiento físico
 
 ---
+
+
+## Configuración
+
+* El primer paso que se realizó para la ejecución de la granja fue configurar la maquina virtual de ubuntu.
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/719cf99b-cee8-4aac-822e-285670a4da2b" />
+
+Lo primero fue editar la “Virtual Network” y definir el VMnet0 a Bridged y seleccionar el adaptador ethernet correspondiente.
+
+* Una vez hecho eso, se debe instalar una nueva VM en VMware Workstation
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/2425595f-59e8-4475-9639-8a35871272de" />
+
+Hacemos click en “Create a New Virtual Machine” y seguimos los pasos ajustando los Cores, almacenamiento y RAM a conveniencia. No explicaremos como configurar un sistema operativo Ubuntu, porque esta wiki se alargaría sin razón de peso.
+
+# Configuración Inicial del Cluster
+
+> **Importante:** Una vez finalizada la instalación del sistema operativo, se recomienda permanecer conectado a Internet, ya que será necesario realizar actualizaciones e instalar paquetes adicionales.
+
+## 1. Actualización del sistema
+
+Ejecuta los siguientes comandos:
+
+```bash
+sudo apt update && sudo apt upgrade
+sudo apt autoremove
+```
+
+## 2. Instalación de paquetes necesarios
+
+### Nodo Master
+
+```bash
+sudo apt install nfs-kernel-server
+```
+
+### Nodos Slave
+
+```bash
+sudo apt install nfs-common
+```
+
+### Todos los nodos
+
+```bash
+sudo apt install openssh-server
+sudo apt install keychain
+sudo apt install mpich2
+```
+
+## 3. Instalación de herramientas adicionales
+
+Instala `curl`, `git` y `nvm`:
+
+```bash
+sudo apt install curl
+sudo apt install git
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash
+```
+
+* Hacemos click en **Edit virtual machine settings**
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/3db5659c-807d-4fbb-85d1-a960b967ea93" />
+
+Aquí seleccionaremos la VMnet0 que configuramos anteriormente. Con esto podemos iniciar la VM. 
+
+* Configuraremos la red de la VM
+<img width="980" height="636" alt="image" src="https://github.com/user-attachments/assets/d98fdd45-2ca5-494e-a514-a640385950b7" />
+
+Aquí definiremos de manera manual la ip y la máscara en base al tutorial: https://help.ubuntu.com/community/MpichCluster
+
+## 4. Configuración del archivo `/etc/hosts`
+
+Edita el archivo:
+
+```bash
+sudo nano /etc/hosts
+```
+
+Agrega las siguientes entradas:
+
+```text
+127.0.0.1       localhost
+192.168.133.100 ub0
+192.168.133.101 ub1
+192.168.133.102 ub2
+192.168.133.103 ub3
+```
+
+> **Nota:** Verifica que no existan entradas duplicadas para `localhost`.
+
+## 5. Configuración de NFS
+
+### Crear el directorio compartido
+
+En el nodo **Master** y en todos los **Slaves**:
+
+```bash
+sudo mkdir /mirror
+```
+
+### Configuración exclusiva del Master
+
+Agregar la exportación del directorio compartido:
+
+```bash
+echo "/mirror *(rw,sync)" | sudo tee -a /etc/exports
+```
+
+Reiniciar el servicio NFS:
+
+```bash
+sudo service nfs-kernel-server restart
+```
+
+## 6. Montar la carpeta en los nodos
+```bash
+omid@ub1:~$ sudo mount ub0:/mirror /mirror
+omid@ub2:~$ sudo mount ub0:/mirror /mirror
+omid@ub3:~$ sudo mount ub0:/mirror /mirror
+```
+
+## 7. Crear un usuario para ejecutar programas MPI
+
+Se debe crear el mismo usuario en **todos los nodos**, utilizando el mismo nombre de usuario y contraseña. Además, el directorio personal (**Home Directory**) debe ubicarse en `/mirror`.
+
+### Crear el usuario
+
+```bash
+sudo adduser gabo
+sudo passwd gabo
+```
+
+> **Nota:** Para entornos de pruebas o laboratorios, se recomienda utilizar una contraseña sencilla (por ejemplo, `123`). En entornos de producción se debe utilizar una contraseña segura.
+
+### Asignar permisos sobre el directorio compartido
+
+Cambiar el propietario de `/mirror` al usuario recién creado:
+
+```bash
+sudo chown gabo /mirror
+```
+
+Verificar que el cambio se haya realizado correctamente:
+
+```bash
+ls -ld /mirror
+```
+
+---
+
+## 8. Configurar acceso SSH sin contraseña entre nodos
+
+Para que MPI pueda ejecutar procesos remotos correctamente, es necesario que el nodo **Master** pueda conectarse a los nodos **Slave** mediante SSH sin solicitar contraseña.
+
+### Iniciar sesión con el nuevo usuario
+
+En el nodo **Master**, cambia al usuario creado anteriormente:
+
+```bash
+su - gabo
+```
+
+### Generar un par de llaves SSH
+
+```bash
+ssh-keygen -t rsa
+```
+
+Durante la generación de la llave:
+
+* Presiona **Enter** para aceptar la ubicación predeterminada.
+* Deja la contraseña vacía cuando sea solicitada.
+
+### Autorizar la llave pública
+
+```bash
+cd ~/.ssh
+cat id_rsa.pub >> authorized_keys
+chmod 600 authorized_keys
+```
+
+### Probar la conexión SSH local
+
+```bash
+ssh localhost hostname
+```
+
+Si la conexión es exitosa, deberías obtener como resultado el nombre del nodo actual.
+
+### Probar la conexión con un nodo Slave
+
+```bash
+ssh ub1 hostname
+```
+
+La primera vez que te conectes aparecerá un mensaje similar a:
+
+```text
+The authenticity of host 'ub1' can't be established.
+Are you sure you want to continue connecting (yes/no)?
+```
+
+Escribe:
+
+```text
+yes
+```
+
+Si la configuración es correcta, se mostrará el nombre del nodo remoto.
+
+Configurar Keychain para cargar automáticamente las llaves SSH
+
+Para indicar a keychain dónde se encuentran las llaves SSH e iniciar automáticamente un agente SSH al abrir una nueva terminal, edita el archivo ~/.bashrc y agrega las siguientes líneas (suponiendo que id_rsa es el nombre de tu llave privada):
+
+```text
+if type keychain >/dev/null 2>/dev/null; then
+  keychain --nogui -q id_rsa
+  [ -f ~/.keychain/${HOSTNAME}-sh ] && . ~/.keychain/${HOSTNAME}-sh
+  [ -f ~/.keychain/${HOSTNAME}-sh-gpg ] && . ~/.keychain/${HOSTNAME}-sh-gpg
+fi
+```
+
+Después de guardar los cambios, recarga la configuración:
+
+```text
+source ~/.bashrc
+```
+
+## 9. Actualizar Node.js para el nuevo usuario
+
+Una vez iniciada la sesión con el usuario creado para MPI, verifica que `nvm` esté disponible y actualiza Node.js a la versión LTS más reciente.
+
+### Instalar la versión LTS de Node.js
+
+```bash
+nvm install --lts
+```
+
+### Configurar la versión LTS como predeterminada
+
+```bash
+nvm alias default --lts
+```
+
+### Verificar la instalación
+
+```bash
+node --version
+npm --version
+```
+
+> **Nota:** Si el comando `nvm` no es reconocido, cierra la sesión y vuelve a iniciarla, o ejecuta:
+>
+> ```bash
+> source ~/.bashrc
+> ```
+>
+> Esto cargará la configuración de `nvm` en la sesión actual.
+
+## 9. Clonar el repositorio e iniciar la aplicación
+
+El repositorio debe clonarse dentro del directorio compartido `/mirror` para que todos los nodos del clúster tengan acceso al código fuente y a las imágenes utilizadas por la aplicación.
+
+### Clonar el repositorio
+
+```bash
+cd /mirror
+git clone https://github.com/DiosHawkeye11/Codigo
+```
+
+### Iniciar la aplicación
+
+Una vez clonado el repositorio, accede al directorio correspondiente e inicia tanto el frontend como el backend.
+
+```bash
+cd Codigo/interfazImage
+npm run dev
+```
+
+En una segunda terminal, ejecuta:
+
+```bash
+node server.js
+```
+
+> **Nota:** Asegúrate de que ambas terminales permanezcan abiertas mientras la aplicación esté en ejecución.
+
+### Verificar el funcionamiento
+
+Si todo se configuró correctamente, el frontend y el backend se iniciarán sin errores y será posible acceder a la interfaz de usuario desde el navegador.
+
+> **Recomendación:** Verifica que los servicios estén escuchando en los puertos esperados y que no existan restricciones de firewall entre los nodos del clúster.
+
 
 ## Conclusión
 
@@ -1026,6 +1343,7 @@ Y mostrado en la UI desde el archivo ImageProcessor.tsx:
 ```
 ## Video
 
-Adjuntamos link del video: https://drive.google.com/file/d/1qGLKtuX4BzCZ3ILIiz6-ghsRJn76TtfD/view?usp=sharing
+Adjuntamos link del video demostrativo: https://drive.google.com/file/d/1qGLKtuX4BzCZ3ILIiz6-ghsRJn76TtfD/view?usp=sharing
+
 
 
